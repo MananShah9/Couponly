@@ -34,6 +34,16 @@ const url=process.env.WALLET_URL||'http://127.0.0.1:18737'
     await p.waitForSelector('nav [data-action=install]')
     assert.equal(await p.locator('#login').count(),0)
     assert.equal(await p.evaluate(()=>document.body.scrollWidth),width)
+    const about=p.locator('nav [data-id=about]')
+    await about.click()
+    assert.equal(await about.getAttribute('aria-current'),'page')
+    assert.match(await p.innerText('.about'),/Made by Manan Shah/)
+    assert.equal(await p.isVisible('#add'),false)
+    if(health.version!=='local')assert.equal(await p.innerText('.about code'),health.version)
+    if(health.committedAt)assert.equal(await p.getAttribute('.about time','datetime'),health.committedAt)
+    assert.equal(await p.evaluate(()=>document.body.scrollWidth),width)
+    await p.locator('nav [data-id=wallet]').click()
+    await p.waitForSelector('#add:enabled')
     // Force the platform-specific manual instructions for this check.
     await p.evaluate(()=>{installPrompt=null})
     await p.locator('nav [data-action=install]').click()
@@ -68,8 +78,10 @@ const url=process.env.WALLET_URL||'http://127.0.0.1:18737'
     await p.waitForSelector('.empty')
     await p.locator('.search input').fill('')
     assert.equal(await p.locator('.coupon').count(),before)
+    await about.click()
+    if(health.version!=='local')assert.equal(await p.innerText('.about code'),health.version)
     assert.deepEqual(errors,[])
-    console.log(platform,'direct access, app icons, install help, simulated prompt, offline search passed')
+    console.log(platform,'direct access, About, app icons, install help, simulated prompt, offline search passed')
     await p.close()
   }
  }finally{await browser.close()}

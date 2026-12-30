@@ -5,23 +5,48 @@ import contextlib
 import ipaddress
 import json
 import os
+import re
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 import sqlite3
 import ssl
+import subprocess
 import threading
 from urllib.parse import urlsplit
 import router_ai
 
 ROOT = Path(__file__).resolve().parent
 PUBLIC = ROOT / 'public'
-VERSION = (ROOT/'VERSION').read_text().strip() if (ROOT/'VERSION').exists() else 'local'
 LIMIT = 4_000_000
 AI_SLOTS = threading.BoundedSemaphore(2)
 
 
+def release_info(root):
+    # git archive expands public/release.txt before the Pi extracts the release.
+    version_file=root/'VERSION'
+    deployed=version_file.read_text().strip() if version_file.is_file() else ''
+    stamp=root/'public'/'release.txt'
+    info=stamp.read_text().strip() if stamp.is_file() else ''
+    if not deployed and (root/'.git').exists():
+        try:
+            info=subprocess.check_output(
+                ['git','show','-s','--format=%H %cI','HEAD'],cwd=root,
+                text=True,stderr=subprocess.DEVNULL,timeout=2).strip()
+        except (OSError,subprocess.SubprocessError):
+            pass
+    match=re.fullmatch(r'([a-f0-9]{40}) (\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d[+-]\d\d:\d\d)',info)
+    if match and (not deployed or deployed==match[1]):
+        return match[1],match[2]
+    # A missing or mismatched timestamp must never be attributed to a release.
+    return (deployed if re.fullmatch('[a-f0-9]{40}',deployed) else 'local'),''
+
+
+VERSION,COMMITTED_AT=release_info(ROOT)
+
+
 def bundle():
     html=(PUBLIC/'index.html').read_text()
+    html=html.replace('@@version@@',VERSION).replace('@@committed-at@@',COMMITTED_AT)
     font=base64.b64encode((PUBLIC/'dm.woff2').read_bytes()).decode()
     for filename in ('style.css','wallet.svg','logo.svg','icons.js','parser.js','app.js'):
         html=html.replace('<!--'+filename+'-->',(PUBLIC/filename).read_text())
@@ -95,7 +120,7 @@ class Handler(BaseHTTPRequestHandler):
                 file=PUBLIC/path[1:]
                 return self.respond(200,file.read_bytes(),typ.get(file.suffix,'text/plain'),'no-cache')
             if path=='/health':
-                return self.respond(200,dict(ok=True,version=VERSION))
+                return self.respond(200,dict(ok=True,version=VERSION,committedAt=COMMITTED_AT))
         if path not in ('/api/wallet','/api/analyse'):
             return self.respond(404,{})
         origin=self.headers.get('Origin')
@@ -105,7 +130,7 @@ class Handler(BaseHTTPRequestHandler):
             with contextlib.closing(sqlite3.connect(self.server.db)) as con:
                 rev,payload=con.execute('SELECT rev,payload FROM wallet WHERE id=1').fetchone()
             cfg=router_ai.config()
-            return self.respond(200,dict(rev=rev,wallet=json.loads(payload),ai=cfg['model'] if cfg['key'] else ''))
+            return self.respond(200,dict(rev=rev,wallet=json.loads(payload),ai=cfg['model'] if cfg['key'] else '',version=VERSION))
         if self.headers.get_content_type()!='application/json':
             return self.respond(415,{})
         try:

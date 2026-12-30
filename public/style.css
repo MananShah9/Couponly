@@ -26,7 +26,7 @@ header{background:white;border-bottom:1px solid #eeebf4}
 .logo{font-size:29px;font-weight:850;letter-spacing:-1.4px;gap:8px}
 .logo svg{width:44px}
 nav{gap:9px}
-nav button{font-size:16px;font-weight:650;color:#666174;border-radius:12px;height:44px;padding:0 18px}
+nav button{font-size:16px;font-weight:650;color:#666174;border-radius:12px;height:44px;padding:0 18px;white-space:nowrap}
 nav [aria-current=page]{background:var(--tint);color:#7042c9}
 .sq{width:40px;height:40px;border-radius:11px;flex:none}
 .tools{gap:17px}
@@ -48,6 +48,19 @@ main.wrap{margin-top:29px}
 .stats b{font-weight:770}
 .stats i{height:18px;width:1px;background:#c7b7e4}
 .hero .illustration{position:absolute;height:100%;right:2%;max-width:51%;top:0;z-index:-1}
+.about{max-width:620px;margin:clamp(28px,8vh,88px) auto 0;background:white;border:1px solid var(--border);border-radius:24px;overflow:hidden}
+.about .hero{border-radius:0}
+.about .summary{padding:clamp(22px,5vw,36px)}
+.about h1{margin-bottom:7px}
+.about p{color:#50406b}
+.about dl{margin:0;padding:0 clamp(22px,5vw,36px)}
+.about dl>div{padding:22px 0}
+.about dl>div+div{border-top:1px dashed #d6cde7}
+.about dt{display:flex;align-items:center;justify-content:space-between;color:var(--grey);font-weight:600;font-size:15px}
+.about dt .link{font-size:15px;gap:6px;margin:-8px 0}
+.about dd{margin:8px 0 0;font-weight:620}
+.about code{font:500 16px/1.55 ui-monospace,SFMono-Regular,Menlo,monospace;overflow-wrap:anywhere;-webkit-user-select:all;user-select:all}
+.release-update{padding:16px clamp(22px,5vw,36px);background:var(--tint);font-size:15px}
 .tabline{justify-content:space-between;border-bottom:1px solid var(--border);margin:22px 0}
 .tabs{display:flex;align-items:stretch;gap:31px}
 .tabs button{height:57px;position:relative;font-size:17px;font-weight:640;color:var(--grey);gap:8px;white-space:nowrap;padding:0 1px}
@@ -202,6 +215,8 @@ details .editor{margin:20px 0 8px}
  .badge[href]:hover,.code:hover{background:white}
 }
 @media(max-width:1140px){
+ nav{gap:3px}
+ nav button{padding:0 12px}
  .wrap{padding:0 28px}
  .grid{gap:17px}
  .cardtop,.middle,.cardfoot,.libfoot{padding-inline:18px}
@@ -220,7 +235,7 @@ details .editor{margin:20px 0 8px}
  .logo{font-size:26px}
  .logo svg{width:39px}
  nav{gap:1px}
- nav button{padding:0 12px}
+ nav button{padding:0 9px}
  .tools{gap:8px}
  .tools .primary{padding:0 14px;height:44px}
  .summary{padding:24px 26px}
@@ -234,6 +249,12 @@ details .editor{margin:20px 0 8px}
  .review{font-size:14px;gap:5px}
  .stats{gap:12px}
 }
+@media(min-width:731px) and (max-width:880px){
+ .logo{font-size:22px;gap:5px}
+ .logo svg{width:32px}
+ .tools .primary{font-size:15px;padding:0 10px;gap:5px}
+ nav button{font-size:15px;gap:6px}
+}
 @media(max-width:830px){
  .tabline{flex-wrap:wrap;gap:5px;margin:15px 0 18px}
  .review{order:-1;margin:0 0 0 auto}
@@ -241,7 +262,7 @@ details .editor{margin:20px 0 8px}
  .wrap{padding-inline:20px}
  .tools{gap:4px}
  .bar .primary{font-size:15px}
- nav button{font-size:15px;padding:0 9px;gap:6px}
+ nav button{font-size:15px;padding:0 6px;gap:6px}
  .summary{padding:22px 24px}
  .stats button{font-size:15px}
  .hero .illustration{max-width:48%}
@@ -249,7 +270,7 @@ details .editor{margin:20px 0 8px}
 }
 @media(max-width:730px){
  nav{position:fixed;z-index:6;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--border);box-shadow:0 -4px 20px #52377c08;padding:6px 10px calc(6px + env(safe-area-inset-bottom));display:flex;justify-content:space-around}
- nav button{flex:1;flex-direction:column;height:55px;gap:5px;font-size:13px}
+ nav button{flex:1;flex-direction:column;height:55px;gap:5px;font-size:13px;padding-inline:2px}
  nav [aria-current=page]{background:none}
  nav .ico{width:22px;height:22px}
  body{padding-bottom:calc(95px + env(safe-area-inset-bottom))}
@@ -288,6 +309,8 @@ details .editor{margin:20px 0 8px}
  .stats button{gap:6px;font-size:14px}
  .stats .ico{width:17px}
  .hero .illustration{height:64%;max-width:48%;top:1%;right:-6%}
+ .about .illustration{height:100%;max-width:46%;right:-5%}
+ .about p,.about code{font-size:15px}
  .summary{padding:14px 18px 19px}
  .tabs{gap:15px;overflow:auto;scrollbar-width:none}
  .tabs button{font-size:15px;height:45px}
@@ -324,6 +347,9 @@ details .editor{margin:20px 0 8px}
  .inline .link{font-size:14px}
  .panel{padding:24px}
 }
+@media(max-width:445px){
+ .about code{display:block;width:20ch}
+}
 @media(max-width:395px){
  .tabs{gap:8px}
  .tabs button{font-size:14px}
@@ -338,6 +364,7 @@ details .editor{margin:20px 0 8px}
  .wrap{padding-inline:12px}
 }
 @media(max-width:350px){
+ nav button{font-size:12px}
  .stats .ico{display:none}
  .tabs button{font-size:13px}
  .toolbar .secondary{padding:0 10px}
@@ -358,11 +385,9 @@ nav:empty{display:none}
 .install-guide li{padding:3px 0 3px 4px}
 .install-guide li::marker{font-weight:700;color:var(--accent)}
 .install-guide h3{margin-top:20px}
-nav .mobile-install{white-space:nowrap}
-@media(min-width:731px) and (max-width:960px){
+@media(min-width:731px) and (max-width:1040px){
   nav .mobile-install{display:none}
 }
 @media(max-width:390px){
   nav{padding-inline:4px}
-  nav button{padding-inline:2px}
 }

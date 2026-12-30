@@ -10,6 +10,7 @@ Paste a coupon message or import a WhatsApp text export. Review the detected cod
 - Tap a code to copy it or the channel link to open the brand website.
 - Use **Mark used** and **Restore** to move coupons between lists.
 - In **Brands** and **Tags**, choose colours, icons and shared categories. Individual coupons can have additional tags.
+- **About** shows who made Couponly, the full commit SHA you can copy and the commit time in your device’s time zone. Offline copies retain the version they were created with.
 
 ## Phones and tablets
 
@@ -51,6 +52,8 @@ Open the Pi’s LAN address on port 8737. Network settings are in /etc/couponly/
 ### Automatic updates
 
 The Pi checks the public GitHub repository’s main branch about once per minute using outbound HTTPS. Multiple pushes within a minute are combined into the newest revision. No inbound webhook or GitHub credentials are required. Anyone who can change main can change the deployed application.
+
+After the Pi finishes testing and activating a push, refresh the browser or reopen the app to load it. If the server switches releases while the app is open, **About** offers to reload after the next wallet sync. The displayed SHA always belongs to the open app. Git fills in `public/release.txt` during `git archive` using the rule in `.gitattributes`. Local development uses the checkout’s HEAD at server startup.
 
 The installed update helper retrieves the application and tests, runs tests as a separate build account, swaps the current release symlink and restarts the service. A failed startup or version check restores the previous release. The updater never installs service definitions or runs install.sh from a fetched commit. Review changes to these infrastructure files separately and rerun the installer to apply them. The timer does not change the server .env or database.
 

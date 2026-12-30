@@ -11,6 +11,28 @@ import server
 
 
 class BackendTests(unittest.TestCase):
+    def test_release_stamp_matches_deployed_version(self):
+        with tempfile.TemporaryDirectory() as name:
+            root=Path(name)
+            (root/'public').mkdir()
+            stamp=root/'public'/'release.txt'
+            sha='a'*40
+            committed='2026-12-30T13:45:12+05:30'
+            stamp.write_text('$Format:%H %cI$')
+            self.assertEqual(server.release_info(root),('local',''))
+            (root/'VERSION').write_text(sha)
+            self.assertEqual(server.release_info(root),(sha,''))
+            stamp.write_text('b'*40+' '+committed)
+            self.assertEqual(server.release_info(root),(sha,''))
+            stamp.write_text(sha+' '+committed+'\n')
+            self.assertEqual(server.release_info(root),(sha,committed))
+
+    def test_bundle_carries_its_own_commit(self):
+        with patch.object(server,'VERSION','a'*40),patch.object(server,'COMMITTED_AT','2026-12-30T13:45:12+05:30'):
+            page=server.bundle().decode()
+            self.assertIn('data-version="'+server.VERSION+'"',page)
+            self.assertIn('data-committed-at="'+server.COMMITTED_AT+'"',page)
+
     def test_import_only_once(self):
         with tempfile.TemporaryDirectory() as name:
             path=Path(name)

@@ -12,7 +12,8 @@ for(const name of ['ShoppingBag','CakeSlice','BedDouble','Gift','ShoppingCart','
 const uid=()=>Array.from(crypto.getRandomValues(new Uint8Array(10)),v=>v.toString(16).padStart(2,'0')).join('')
 const clone=o=>JSON.parse(JSON.stringify(o))
 const store={get(k){try{return localStorage.getItem('couponly:'+k)}catch{}},set(k,v){try{localStorage.setItem('couponly:'+k,v);return true}catch{return false}},del(k){try{localStorage.removeItem('couponly:'+k)}catch{}}}
-const pages={wallet:['Wallet','My wallet'],brands:['Store','Brands'],tags:['Tags','Tags']}
+const pages={wallet:['Wallet','My wallet'],brands:['Store','Brands'],tags:['Tags','Tags'],about:['Info','About']}
+const {version,committedAt}=document.documentElement.dataset
 const channels={online:'Online',store:'In-store',both:'Both'}
 const colors=['pink','purple','mint','peach','blue','yellow']
 const symbols=['ShoppingBag','Shirt','Dress','Gem','HeartPulse','Scissors','CakeSlice','BedDouble','Flower2','Gift','Utensils','Plane','Dumbbell','Laptop','Coffee','Footprints','Pill','BookOpen','Baby','Car','Palette','ShoppingCart','TicketPercent','Heart']
@@ -37,7 +38,7 @@ const opt=(v,k,current)=>`<option value="${html(v)}" ${v===current?'selected':''
 const options=(obj,v)=>Object.entries(obj).map(([k,label])=>opt(k,label,v)).join('')
 const library=(kind,id)=>db[kind].slice().sort(order).map(b=>opt(b.id,b.name,id)).join('')
 let page='wallet',tab='Active',layout=store.get('layout')||'grid',sort=store.get('sort')||'default',filters=blankFilters()
-let db, rev, model='',online=false,loading=false,saving=false,updated='',cacheOK=true
+let db, rev, serverVersion, model='',online=false,loading=false,saving=false,updated='',cacheOK=true
 const snapshot=window.offlineWallet
 const worker=window.isSecureContext?navigator.serviceWorker:null
 // Remove obsolete sign-in data from devices upgrading from the previous release.
@@ -90,8 +91,8 @@ async function refresh(force=false){
   try{
     const result=await api('wallet')
     if(saving||previous!==rev||(!force&&modal.open))return
-    const changed=!db||rev!==result.rev||!online
-    db=result.wallet;rev=result.rev;model=result.ai
+    const changed=!db||rev!==result.rev||!online||serverVersion!==result.version
+    db=result.wallet;rev=result.rev;model=result.ai;serverVersion=result.version
     online=true;cache()
     if(changed||force)render()
     if(force)toast('Wallet synced')
@@ -139,6 +140,25 @@ function hero(){
     <i></i><button ${go('stat','Expiring soon')} title="Next 30 days">${icon('Clock3',19)}<span><b>${count}</b> expiring soon</span></button></div></div>
     ${$('#art').innerHTML}</section>`
 }
+function about(){
+  const commit=version==='local'?'':version
+  const date=new Date(committedAt)
+  const stamp=Number.isFinite(date.getTime())?date.toLocaleString('en-IN',{
+    day:'numeric',month:'short',year:'numeric',hour:'numeric',minute:'2-digit',second:'2-digit',timeZoneName:'short'
+  }):''
+  const update=online&&serverVersion&&serverVersion!==version
+  return `<section class="about" aria-label="About Couponly">
+    <div class="hero"><div class="summary"><h1>Couponly</h1>
+      <p>Made by <strong>Manan Shah</strong></p></div>${$('#art').innerHTML}</div>
+    <dl>
+      <div><dt>Commit SHA ${commit?`<button class="link" ${go('copySHA')} aria-label="Copy commit SHA">${icon('Copy',16)}Copy</button>`:''}</dt>
+        <dd>${commit?`<code>${html(commit)}</code>`:'Unavailable for this local build'}</dd></div>
+      <div><dt>Commit time</dt>
+        <dd>${stamp?`<time datetime="${html(committedAt)}">${html(stamp)}</time>`:'Unavailable'}</dd></div>
+    </dl>
+    ${update?`<div class="release-update">The server has a different version.<button class="link" ${go('reload')}>${icon('RefreshCw',17)} Reload Couponly</button></div>`:''}
+  </section>`
+}
 function render(){
   if(!db)return
   const wallet=page==='wallet',name=page==='brands'?'brand':page==='tags'?'tag':'coupon'
@@ -146,11 +166,17 @@ function render(){
   $('.tools').hidden=false
   $('nav').innerHTML=Object.entries(pages).map(([id,[img,label]])=>`<button ${go('page',id)} aria-current="${page===id?'page':'false'}">${icon(img)}${label}</button>`).join('')
   $('nav').insertAdjacentHTML('beforeend',installButton('mobile-install'))
+  $('#add').hidden=page==='about'
   $('#add').innerHTML=icon('Plus',22)+'Add '+name
   $('#add').disabled=!online
   syncIcon()
+  const notice=!online?`<button class="notice" ${go('sync')}>${icon('CloudOff')} Offline copy · ${html(updated)} ${snapshot?'':' · Reconnect'}</button>`:''
+  if(page==='about'){
+    main.innerHTML=notice+about()
+    return
+  }
   const pending=db.coupons.filter(c=>c.pending).length
-  main.innerHTML=(!online?`<button class="notice" ${go('sync')}>${icon('CloudOff')} Offline copy · ${html(updated)} ${snapshot?'':' · Reconnect'}</button>`:'')+
+  main.innerHTML=notice+
     (wallet?hero():`<h1>${pages[page][1]} <span class="count">${db[page].length}</span></h1>`)+
     (wallet?`<div class="tabline"><div class="tabs">${types.map(t=>`<button ${go('tab',t)} class="${tab===t?'chosen':''}" ${t==='Expiring soon'?'title="Next 30 days"':''}>${t}<span class="count">${db.coupons.filter(c=>matches(c,t)).length}</span></button>`).join('')}</div>
     ${pending?`<button class="review" ${go('review')}>${icon('ListChecks')} Review import (${pending})</button>`:''}</div>`:'')+
@@ -508,11 +534,11 @@ function syncDialog(){
     snapshot?'':`<button type="button" class="primary" ${go('retry')}>${icon('RefreshCw',18)} Sync now</button>`)
   updateOfflineStatus()
 }
-async function copyCode(c,el){
+async function copyText(text,el,label){
   let ok=false
-  try{await navigator.clipboard.writeText(c.code);ok=true}catch{
+  try{await navigator.clipboard.writeText(text);ok=true}catch{
     const t=document.createElement('textarea')
-    t.className='copyhelper';t.value=c.code;t.readOnly=true
+    t.className='copyhelper';t.value=text;t.readOnly=true
     ;(modal.open?modal:document.body).append(t)
     t.select();t.setSelectionRange(0,t.value.length)
     try{ok=document.execCommand('copy')}catch{}
@@ -522,9 +548,9 @@ async function copyCode(c,el){
     const old=el.innerHTML
     el.innerHTML=icon('Check',18)+'Copied'
     setTimeout(()=>{el.innerHTML=old},1350)
-    toast('Code copied')
+    toast(label+' copied')
   }else{
-    dialog('Copy code',input('copy','Select and copy',c.code,'readonly autofocus'))
+    dialog('Copy '+label.toLowerCase(),input('copy','Select and copy',text,'readonly autofocus'))
     modal.querySelector('input').select()
   }
 }
@@ -571,7 +597,9 @@ document.addEventListener('click',e=>{
     case 'install':return installApp()
     case 'close':return modal.close()
     case 'detail':return detail(c)
-    case 'copy':return copyCode(c,button)
+    case 'copy':return copyText(c.code,button,'Code')
+    case 'copySHA':return copyText(version,button,'Commit SHA')
+    case 'reload':return location.reload()
     case 'use':return use(c)
     case 'add':if(!online)return syncDialog();return page==='wallet'?pasteDialog():manage('')
     case 'manual':return review([{}])
