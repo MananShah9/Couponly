@@ -36,7 +36,7 @@ const btn=(action,id,symbol,label,cls='sq')=>`<button type="button" class="${cls
 const opt=(v,k,current)=>`<option value="${html(v)}" ${v===current?'selected':''}>${html(k)}</option>`
 const options=(obj,v)=>Object.entries(obj).map(([k,label])=>opt(k,label,v)).join('')
 const library=(kind,id)=>db[kind].slice().sort(order).map(b=>opt(b.id,b.name,id)).join('')
-let page='wallet',tab='Active',layout=store.get('layout')||'grid',sort=store.get('sort')||'default',filters=blankFilters(),hidden=store.get('hidden')==='true'
+let page='wallet',tab='Active',layout=store.get('layout')||'grid',sort=store.get('sort')||'default',filters=blankFilters()
 let db, rev, model='',online=false,loading=false,saving=false,updated='',cacheOK=true
 const snapshot=window.offlineWallet
 // Remove obsolete sign-in data from devices upgrading from the previous release.
@@ -123,10 +123,8 @@ function medallion(b){
 }
 function hero(){
   const active=db.coupons.filter(c=>status(c)==='Active'),count=active.filter(soon).length
-  const total=active.reduce((s,c)=>s+value(c),0)
   return `<section class="hero">
-    <div class="summary"><div class="eyebrow">${db.coupons.some(c=>c.pending)?'Value preview':'Total coupon value'} ${btn('hide','',hidden?'EyeOff':'Eye',hidden?'Show total':'Hide total')}</div>
-    <div class="total ${!hidden&&total>=100000?'long':''}">${hidden?'₹ •••••':money(total)}</div>
+    <div class="summary"><h1>My wallet</h1>
     <div class="stats"><button ${go('stat','Active')}>${icon('Ticket',21)}<span><b>${active.length}</b> active coupon${active.length===1?'':'s'}</span></button>
     <i></i><button ${go('stat','Expiring soon')} title="Next 30 days">${icon('Clock3',19)}<span><b>${count}</b> expiring soon</span></button></div></div>
     ${$('#art').innerHTML}</section>`
@@ -554,7 +552,6 @@ document.addEventListener('click',e=>{
     case 'stat':return home('wallet',id)
     case 'tab':tab=id;if(tab!=='Active')filters.days='';render();break
     case 'view':layout=id;store.set('layout',id);render();break
-    case 'hide':hidden=!hidden;store.set('hidden',String(hidden));render();break
     case 'sort':return sortDialog()
     case 'sortBy':sort=id;store.set('sort',id);modal.close();render();break
     case 'reset':filters=blankFilters();modal.close();render();break
@@ -570,7 +567,7 @@ document.addEventListener('click',e=>{
     case 'add':if(!online)return syncDialog();return page==='wallet'?pasteDialog():manage('')
     case 'manual':return review([{}])
     case 'file':return $('#file').click()
-    case 'review':if(!online)return syncDialog();return review(db.coupons.filter(x=>x.pending).map(draft),'These drafts are included in the preview totals. Check split values, estimated dates and which codes you’ve used.',true)
+    case 'review':if(!online)return syncDialog();return review(db.coupons.filter(x=>x.pending).map(draft),'Check split values, estimated dates and which codes you’ve used.',true)
     case 'edit':return review([draft(c)])
     case 'delete':return confirmDelete('coupons',id)
     case 'manage':return manage(id)

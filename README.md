@@ -10,7 +10,6 @@ Paste a coupon message or import a WhatsApp text export. Review the detected cod
 - Tap a code to copy it or the channel link to open the brand website.
 - Use **Mark used** and **Restore** to move coupons between lists.
 - In **Brands** and **Tags**, choose colours, icons and shared categories. Individual coupons can have additional tags.
-- The total includes active rupee amounts. Unknown amounts and percentage discounts are excluded.
 
 ## Phones and tablets
 

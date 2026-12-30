@@ -5,7 +5,7 @@ body,h1,h2,h3,p{margin:0}
 body{padding-bottom:60px}
 button,a,input,textarea,select{font:inherit;color:inherit;letter-spacing:inherit}
 button,input,select,textarea{border:0;background:none;min-width:0}
-button,a,.select,.badge,.use,.code,.expiry,.tools,.cardtop,.cardfoot,.inline,.bar,.chips,.syncstate,.dialoghead,.dialogfoot,.eyebrow,.stats,.notice,.switch,.tabline,.toolbar,nav,.search,.picks,.check,.warning,.nocode{display:flex;align-items:center;gap:9px}
+button,a,.select,.badge,.use,.code,.expiry,.tools,.cardtop,.cardfoot,.inline,.bar,.chips,.syncstate,.dialoghead,.dialogfoot,.stats,.notice,.switch,.tabline,.toolbar,nav,.search,.picks,.check,.warning,.nocode{display:flex;align-items:center;gap:9px}
 button,a{cursor:pointer;font-weight:650;justify-content:center;padding:0;text-decoration:none;transition:background-color .16s,transform .16s,color .16s}
 button{line-height:1.25;touch-action:manipulation}
 a{color:var(--accent);display:inline-flex}
@@ -14,7 +14,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 button:disabled{opacity:.55;cursor:default}
 .ico{flex:none;vertical-align:middle}
 [hidden]{display:none!important}
-h1,.total,.logo,h2,.worth{letter-spacing:-.035em;line-height:1.2}
+h1,.logo,h2,.worth{letter-spacing:-.035em;line-height:1.2}
 h1{font-size:37px;margin:10px 0 25px;display:flex;align-items:center;gap:14px}
 h2{font-size:22px;font-weight:750}
 h3{font-size:18px;margin-top:16px}
@@ -42,9 +42,7 @@ main.wrap{margin-top:29px}
 .hero:before,.hero:after{content:"";position:absolute;z-index:-1;width:74%;height:230%;background:#dac9ff7a;border-radius:48%;bottom:-155%;right:-18%;transform:rotate(-17deg)}
 .hero:after{width:54%;height:380%;bottom:-100%;right:-31%;background:#d1bcfa61;transform:rotate(28deg)}
 .summary{padding:27px 37px 31px}
-.eyebrow{font-weight:620;color:#574776;gap:10px;font-size:18px}
-.eyebrow .sq{width:31px;height:32px}
-.total{font-size:clamp(44px,4.4vw,60px);font-weight:790;letter-spacing:-.052em;margin:1px 0 14px;color:#2d2046}
+.summary h1{margin:0 0 15px;color:#2d2046}
 .stats{gap:20px;color:#50406b}
 .stats button{font-weight:520;font-size:16px;gap:8px}
 .stats b{font-weight:770}
@@ -285,13 +283,11 @@ details .editor{margin:20px 0 8px}
  .tools .primary .ico{width:19px}
  #sync{width:36px}
  .hero{border-radius:21px}
- .eyebrow{font-size:15px;gap:4px}
- .eyebrow .ico{width:17px}
- .total{font-size:42px;margin:1px 0 20px}
+ .summary h1{font-size:30px}
  .stats{gap:12px;white-space:nowrap}
  .stats button{gap:6px;font-size:14px}
  .stats .ico{width:17px}
- .hero .illustration{height:75%;max-width:61%;top:1%;right:-8%}
+ .hero .illustration{height:64%;max-width:48%;top:1%;right:-6%}
  .summary{padding:14px 18px 19px}
  .tabs{gap:15px;overflow:auto;scrollbar-width:none}
  .tabs button{font-size:15px;height:45px}
@@ -337,15 +333,12 @@ details .editor{margin:20px 0 8px}
  .grid .cardtop,.grid .middle,.grid .cardfoot{padding-inline:16px}
  .grid .code span,.grid .use{font-size:14px}
  .summary{padding-inline:15px}
- .eyebrow{font-size:14px}
- .total{font-size:37px}
  .tools .primary{padding:0 9px;font-size:14px}
  .logo{font-size:21px}
  .wrap{padding-inline:12px}
 }
 @media(max-width:350px){
  .stats .ico{display:none}
- .eyebrow{gap:0}
  .tabs button{font-size:13px}
  .toolbar .secondary{padding:0 10px}
  .fields{grid-template-columns:1fr}
@@ -355,10 +348,6 @@ details .editor{margin:20px 0 8px}
 }
 .hero:after,.hero:before{z-index:-2}
 nav:empty{display:none}
-@media(max-width:595px){
- .total.long{font-size:clamp(22px,7vw,37px);line-height:1.65}
- .hero .illustration{right:-6%}
-}
 @media(min-width:731px) and (max-width:830px){
  .tabs{width:auto;gap:13px}
  .tabline{flex-wrap:nowrap}
