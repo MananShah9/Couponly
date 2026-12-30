@@ -40,9 +40,26 @@ class BackendTests(unittest.TestCase):
                 if provider=='gemini':
                     self.assertTrue(req.full_url.endswith('gemini-4-carbon:generateContent'))
                     self.assertEqual(body['generationConfig']['thinkingConfig']['thinkingLevel'],'MEDIUM')
+                    self.assertEqual(body['contents'][0]['parts'][0]['text'],'coupon code TEST value Rs 500')
                 else:
                     self.assertEqual(req.full_url,'https://example.org/v1/chat/completions')
                     self.assertEqual(body['reasoning_effort'],'medium')
+                    self.assertEqual(body['messages'][1]['content'],'coupon code TEST value Rs 500')
+
+    def test_full_offer_validation(self):
+        config=dict(provider='openai',key='dummy',model='test',base='https://example.org/v1',level='')
+        message=r'Example Co e-voucher worth Rs. 5,000. Code: DEMO4. Valid for one year at www\.example.org and in stores. Code: DEMO5'
+        output=json.dumps({'coupons':[
+            {'code':'DEMO4','brand':'Example Co','value':5000,'channel':'both','url':'www.example.org','note':'Valid for one year.'},
+            {'code':'DEMO5','brand':{},'value':'300%','channel':'unlikely','url':'https://invented.example.org'},
+            {'code':'NOT-PRESENT'},None,{}
+        ]})
+        response={'choices':[{'message':{'content':output}}]}
+        with patch('router_ai.request.urlopen',return_value=io.BytesIO(json.dumps(response).encode())):
+            first,second=router_ai.analyse(config,message)
+        self.assertEqual(first,dict(code='DEMO4',brand='Example Co',value='5000',expiry='',channel='both',
+                                    url='https://www.example.org',note='Valid for one year.'))
+        self.assertEqual({key:value for key,value in second.items() if value},{'code':'DEMO5'})
 
 
 if __name__=='__main__':

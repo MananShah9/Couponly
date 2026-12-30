@@ -325,28 +325,25 @@ function pasteDialog(){
     <div class="inline"><button type="button" class="link" ${go('file')}>${icon('FileText',18)} Import .txt</button>
     <input hidden type="file" id="file" accept=".txt,text/plain">
     <button type="button" class="link" ${go('manual')}>${icon('Pencil',17)} Enter manually</button></div>
-    ${model?`<label class="check"><input type="checkbox" name="ai" checked> Use ${html(model)} if details are unclear</label>`:''}
-    <p class="helper">${model?'We check on this device first. If needed, AI receives the pasted text.':'Messages are analysed on this device.'} You’ll review each coupon before saving.</p>`,
+    ${model?`<label class="check"><input type="checkbox" name="ai" checked> Use ${html(model)} for missing or uncertain details</label>`:''}
+    <p class="helper">${model?'We check on this device first. If needed, AI receives the full message and rechecks every field.':'Messages are analysed on this device.'} You’ll review each coupon before saving.</p>`,
     submit('Find coupons '+icon('ArrowRight',18)),'paste')
 }
 async function analyse(form,el){
   const text=form.get('message').trim()
   if(!text)return toast('Paste a message first.')
-  let rows=Parse.batch(text,db.brands.map(b=>b.name)),info=''
-  if(form.has('ai')&&(!rows.length||rows.some(r=>r.warnings.length||!r.expiry))){
+  const scan=Parse.scan(text,db.brands.map(b=>b.name))
+  let rows=scan.rows,info=''
+  if(form.has('ai')&&scan.needsAI){
     const b=el.querySelector('.primary')
     b.disabled=true;b.textContent='Checking with AI…'
     try{
       const result=await api('analyse',{message:text})
-      for(const item of result.rows){
-        if(item.expiry&&!Parse.calendar(...item.expiry.split('-')))item.expiry=''
-        const local=rows.find(r=>r.code===item.code)
-        if(local){
-          for(const k of ['brand','value','expiry','url','channel','note'])if(!local[k])local[k]=item[k]
-        }else if(item.code)rows.push({...item,warnings:[]})
-      }
-      if(rows.some(r=>r.code))rows=rows.filter(r=>r.code||r.phone)
-      info='AI checked this message. Verify all details.'
+      const checked=scan.withAI(result.rows)
+      if(checked){
+        rows=checked
+        info='AI checked all fields. Verify the details before saving.'
+      }else info='AI found no matching coupons. Showing local results.'
     }catch{info='AI unavailable. Showing local results.'}
     if(!modal.open||!el.isConnected)return
   }

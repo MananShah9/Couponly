@@ -4,7 +4,7 @@ Couponly is a mobile-first coupon wallet for a trusted local network. It runs on
 
 ## Use the wallet
 
-Paste a coupon message or import a WhatsApp text export. Review the detected codes, individual amounts, expiry dates and redemption methods before saving. Split values and estimated dates are flagged for review. You can also add a voucher manually.
+Paste a coupon message or import a WhatsApp text export. Review the detected codes, individual amounts, expiry dates and redemption methods before saving. Split values and estimated dates are flagged for review. For a period such as “valid for one year”, Couponly keeps the duration in Notes and estimates expiry from the issue date or WhatsApp timestamp when available. Without a start date, the expiry stays blank. You can also add a voucher manually.
 
 - Search by code, brand or tag. **Expiring soon** covers today and the next 30 days.
 - Tap a code to copy it or the channel link to open the brand website.
@@ -26,7 +26,11 @@ Run `python3 server.py` and visit http://127.0.0.1:8737/. Local data stays in th
 
 ### Optional AI extraction
 
-Copy .env.example to .env. The default router uses Gemini 4 Carbon with medium thinking. Set GEMINI_API_KEY to enable fallback on uncertain messages. With the AI checkbox enabled, the provider can receive the pasted text, including personal information and voucher codes. Leave the key blank for entirely local processing.
+Copy .env.example to .env. The default router uses Gemini 4 Carbon with medium thinking. Set GEMINI_API_KEY to enable fallback. Leave the key blank for entirely local processing.
+
+Couponly checks the brand, code, value, expiry and redemption channel locally. It also looks for a website for online offers. Mobile-linked cards can omit the code.
+
+When AI is enabled and any of these details are missing or uncertain, the provider receives the **entire pasted message or imported text**, including personal information and voucher codes. AI can correct any field. Blank answers and provider failures leave local details available for review. Uncheck the AI option to keep a message on your device.
 
 For an OpenAI-compatible chat completions endpoint, set AI_PROVIDER to openai and configure AI_MODEL, OPENAI_BASE_URL and OPENAI_API_KEY. Clear AI_THINKING if the model does not accept reasoning_effort. The provider must support JSON responses.
 
@@ -61,6 +65,6 @@ Stop automatic deployment with `systemctl disable --now couponly-update.timer`. 
 
 ## Tests
 
-Run `node --test tests/parse.cjs` and `python3 -m unittest discover -s tests`. Browser tests require the Playwright package and Chrome. Set WALLET_URL to the server origin and run `node tests/live.cjs` for read-only checks. The visual and editing suites use a disposable seeded test server at 127.0.0.1 on port 18737. Never point the editing suite at real wallet data.
+Run `node --test tests/parse.cjs` and `python3 -m unittest discover -s tests`. Browser tests require the Playwright package and Chrome. Run `node tests/inference.cjs` for the paste dialog with simulated AI responses and no network access. Set WALLET_URL to the server origin and run `node tests/live.cjs` for read-only checks. The visual and editing suites use a disposable seeded test server at 127.0.0.1 on port 18737. Never point the editing suite at real wallet data.
 
 DM Sans and Lucide licenses are bundled in public.
