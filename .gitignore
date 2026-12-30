@@ -1,0 +1,16 @@
+.env
+.env.*
+!.env.example
+data/
+__pycache__/
+*.sqlite*
+*.db
+*.pem
+*.key
+*.log
+Open Couponly.html
+_chat*.txt
+Couponly-*.html
+.DS_Store
+node_modules/
+.venv/

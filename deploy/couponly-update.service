@@ -1,0 +1,17 @@
+[Unit]
+Description=Check Couponly main and deploy a tested release
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+EnvironmentFile=/etc/couponly/network
+Environment=GIT_TERMINAL_PROMPT=0
+ExecStart=/usr/bin/python3 -I -B /usr/local/lib/couponly/update.py
+TimeoutStartSec=150
+ProtectSystem=strict
+ReadWritePaths=/opt/couponly /var/cache/couponly-update
+PrivateTmp=yes
+ProtectHome=yes
+PrivateDevices=yes
+NoNewPrivileges=yes

@@ -1,0 +1,10 @@
+[Unit]
+Description=Watch the Couponly main branch
+
+[Timer]
+OnBootSec=30s
+OnUnitInactiveSec=60s
+AccuracySec=1s
+
+[Install]
+WantedBy=timers.target
