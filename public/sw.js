@@ -1,7 +1,8 @@
-const name='couponly-shell-2'
+const name='couponly-shell-3'
 const files=['/','/logo.svg','/manifest.webmanifest','/icon-192.png','/icon-512.png','/apple-touch-icon.png']
 self.addEventListener('install',event=>{
-  event.waitUntil(caches.open(name).then(c=>c.addAll(files)).then(()=>self.skipWaiting()))
+  const requests=files.map(path=>new Request(path,{cache:'reload'}))
+  event.waitUntil(caches.open(name).then(cache=>cache.addAll(requests)).then(()=>self.skipWaiting()))
 })
 self.addEventListener('activate',event=>{
   event.waitUntil((async()=>{
@@ -16,6 +17,8 @@ self.addEventListener('fetch',event=>{
   if(url.origin!==location.origin||!files.includes(url.pathname)||event.request.method!=='GET')return
   event.respondWith((async()=>{
     const cache=await caches.open(name)
+    const saved=await cache.match(url.pathname)
+    if(saved&&!self.navigator.onLine)return saved
     const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),4000)
     try{
       const response=await fetch(event.request,{cache:'no-cache',signal:ctrl.signal})
@@ -23,9 +26,9 @@ self.addEventListener('fetch',event=>{
         await cache.put(url.pathname,response.clone())
         return response
       }
-      return (await cache.match(url.pathname))||response
+      return saved||response
     }catch{
-      return (await cache.match(url.pathname))||Response.error()
+      return saved||Response.error()
     }finally{clearTimeout(timer)}
   })())
 })

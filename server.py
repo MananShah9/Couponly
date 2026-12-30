@@ -4,9 +4,11 @@ import base64
 import contextlib
 import ipaddress
 import json
+import os
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 import sqlite3
+import ssl
 import threading
 from urllib.parse import urlsplit
 import router_ai
@@ -141,6 +143,16 @@ class Handler(BaseHTTPRequestHandler):
     do_GET=do_PUT=do_POST=handle_request
 
 
+class WalletServer(ThreadingHTTPServer):
+    def __init__(self, host, port, lan, db, hostname=None):
+        self.db = db
+        self.lan = ipaddress.ip_network(lan, strict=False)
+        self.hosts = {host, 'localhost' if host == '127.0.0.1' else 'dietpi.local'}
+        if hostname:
+            self.hosts.add(hostname.lower())
+        super().__init__((host, port), Handler)
+
+
 if __name__=='__main__':
     args=argparse.ArgumentParser()
     args.add_argument('--host',default='127.0.0.1')
@@ -149,9 +161,18 @@ if __name__=='__main__':
     args.add_argument('--lan',default='127.0.0.0/8',help='Only allow clients on this IPv4 subnet')
     opts=args.parse_args()
     db=initialize(opts.data)
-    srv=ThreadingHTTPServer((opts.host,opts.port),Handler)
-    srv.db=db
-    srv.lan=ipaddress.ip_network(opts.lan,strict=False)
-    srv.hosts={opts.host,'localhost' if opts.host=='127.0.0.1' else 'dietpi.local'}
-    print('Couponly listening on',srv.server_address,flush=True)
-    srv.serve_forever()
+    with contextlib.ExitStack() as servers:
+        http = servers.enter_context(WalletServer(opts.host, opts.port, opts.lan, db))
+        certificate = os.environ.get('COUPONLY_TLS_CERT')
+        if certificate:
+            key = os.environ['COUPONLY_TLS_KEY']
+            port = int(os.environ.get('COUPONLY_TLS_PORT', '8743'))
+            hostname = os.environ.get('COUPONLY_TLS_HOST')
+            tls = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+            tls.load_cert_chain(certificate, key)
+            https = servers.enter_context(WalletServer(opts.host, port, opts.lan, db, hostname))
+            https.socket = tls.wrap_socket(https.socket, server_side=True, do_handshake_on_connect=False)
+            threading.Thread(target=https.serve_forever, daemon=True).start()
+            print('Couponly HTTPS listening on', https.server_address, flush=True)
+        print('Couponly HTTP listening on', http.server_address, flush=True)
+        http.serve_forever()

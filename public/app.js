@@ -39,6 +39,7 @@ const library=(kind,id)=>db[kind].slice().sort(order).map(b=>opt(b.id,b.name,id)
 let page='wallet',tab='Active',layout=store.get('layout')||'grid',sort=store.get('sort')||'default',filters=blankFilters()
 let db, rev, model='',online=false,loading=false,saving=false,updated='',cacheOK=true
 const snapshot=window.offlineWallet
+const worker=window.isSecureContext?navigator.serviceWorker:null
 // Remove obsolete sign-in data from devices upgrading from the previous release.
 store.del('key')
 if(location.hash.startsWith('#access='))history.replaceState(null,'',location.pathname)
@@ -58,6 +59,15 @@ function toast(text,undo){
 function cache(){
   updated=new Date().toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'short'})
   cacheOK=store.set('wallet',JSON.stringify({wallet:db,rev,updated,ai:model}))
+  updateOfflineStatus()
+}
+function updateOfflineStatus(){
+  const message=$('#offline-status')
+  if(!message)return
+  if(!worker)message.textContent='Use the HTTPS address to reopen Couponly offline. You can also download a read-only copy.'
+  else if(!cacheOK)message.textContent='Device storage is full or blocked. Download an offline copy.'
+  else if(worker.controller&&store.get('wallet'))message.textContent='Ready to open offline. You can browse your last synced coupons without Wi-Fi.'
+  else message.textContent='Keep Couponly open while connected until it is ready to open offline.'
 }
 async function api(path,body){
   const ctrl=new AbortController()
@@ -483,21 +493,23 @@ async function installApp(){
   const android=/Android/i.test(navigator.userAgent)
   const appleSteps=`<h3>iPhone & iPad</h3><ol><li>Open Couponly in <b>Safari</b> and tap <b>Share</b>.</li><li>Choose <b>Add to Home Screen</b>.</li><li>Turn on <b>Open as Web App</b> if shown, then tap <b>Add</b>.</li></ol>`
   const chromeSteps=`<h3>Android</h3><ol><li>Open Couponly in <b>Chrome</b> and tap the <b>⋮</b> menu.</li><li>Tap <b>Add to Home screen</b>.</li><li>Choose <b>Install</b> if offered, or <b>Create shortcut</b>.</li></ol>
-    ${window.isSecureContext?'':'<p class="helper">This home network address uses HTTP. Chrome may offer only a shortcut. Full installation requires trusted HTTPS.</p>'}`
+    `
   dialog('Install Couponly',`<div class="install-guide">
     <div class="syncstate"><img alt="" width="56" height="56" src="/icon-192.png"><div><b>Couponly</b><small>Open your wallet from your Home Screen.</small></div></div>
+    ${worker?'<p class="helper">After installing, open Couponly from your Home Screen once while connected. Check the cloud menu for offline readiness.</p>':'<p class="helper">Install from the HTTPS address to reopen Couponly offline.</p>'}
     ${ios?appleSteps:android?chromeSteps:appleSteps+chromeSteps}
     </div>`,`<button type="button" class="primary" ${go('close')}>Got it</button>`)
 }
 function syncDialog(){
   dialog('Sync & offline access',`<div class="syncstate">${icon(online?'CloudCheck':'CloudOff',33)}<div><b>${snapshot?'Offline file':online?'Wallet synced':'Offline · read only'}</b><small>${html(updated)}</small></div></div>
   ${snapshot?'<p>Open your regular wallet to edit or get the latest data.</p>':`
-    <p>${cacheOK?'Your wallet is cached on this device.':'Device storage is full or blocked. Save an offline copy.'} ${window.isSecureContext?'You can reopen this app offline after it finishes caching.':'Keep this tab open for offline viewing. For a reliable offline restart, download a copy.'}</p>
+    <p id="offline-status" role="status"></p>
     <button type="button" class="secondary" ${go('download')}>${icon('Download',19)} Download offline copy</button>
     <p class="helper">This private HTML file includes all codes, works without a connection and won’t update automatically.</p>
     <p class="helper">Message analysis · ${model?'Local, then '+html(model):'Local only'}</p>
     ${installButton('link')}`}`,
     snapshot?'':`<button type="button" class="primary" ${go('retry')}>${icon('RefreshCw',18)} Sync now</button>`)
+  updateOfflineStatus()
 }
 async function copyCode(c,el){
   let ok=false
@@ -629,7 +641,13 @@ if(snapshot){
     try{({wallet:db,rev,updated,ai:model}=JSON.parse(cached));render()}catch{store.del('wallet');db=null}
   }
   refresh()
-  if('serviceWorker' in navigator&&window.isSecureContext)navigator.serviceWorker.register('/sw.js').catch(()=>{})
+  if(worker){
+    worker.addEventListener('controllerchange',updateOfflineStatus)
+    worker.register('/sw.js').catch(()=>{
+      const message=$('#offline-status')
+      if(message)message.textContent='The offline cache could not be prepared. Reopen Couponly while connected or download an offline copy.'
+    })
+  }
   window.addEventListener('online',()=>refresh())
   window.addEventListener('offline',()=>{online=false;if(db)render()})
   let current=today()
